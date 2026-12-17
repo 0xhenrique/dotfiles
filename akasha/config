@@ -1,0 +1,8 @@
+overlay font Unifont 12
+overlay background #000000E6
+
+fade on 150
+#slide down
+
+bind MOD+s spawn grim - | wl-copy -t image/png
+bind MOD+Shift+s spawn g=$(slurp </dev/null) && grim -g "$g" - | wl-copy -t image/png
