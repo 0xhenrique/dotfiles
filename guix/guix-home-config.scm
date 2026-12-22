@@ -1,61 +1,84 @@
-;; This is a sample Guix Home configuration which can help setup your
-;; home directory in the same declarative manner as Guix System.
-;; For more information, see the Home Configuration section of the manual.
-(define-module (guix-home-config)
-  #:use-module (gnu home)
-  #:use-module (gnu home services)
-  #:use-module (gnu home services shells)
-  #:use-module (gnu packages)
-  #:use-module (gnu services)
-  #:use-module (gnu system shadow))
+(use-modules (gnu home)
+             (gnu home services)
+             (gnu home services shells)
+             (gnu packages)
+             (gnu services)
+             (guix gexp)
+             (guix transformations))
 
-(define home-config
-  (home-environment
-    (packages
-      (list (specification->package "emacs")
-            (specification->package "mpv")
-			(specification->package "librewolf")
-			(specification->package "neofetch")
-			(specification->package "icecat")
-			(specification->package "btop")
-			(specification->package "node")
-			(specification->package "steam")
-			(specification->package "zip")
-			(specification->package "unzip")
-			(specification->package "feh")
-			(specification->package "patchelf")
-			(specification->package "file")
-			(specification->package "font-gnu-unifont")
-			(specification->package "setxkbmap")
-            (specification->package "rhythmbox")
-            (specification->package "git")
-            (specification->package "gimp")
-			(specification->package "libresprite")
-			(specification->package "blender")
-            (specification->package "ripgrep")
-			(specification->package "heroic")
-            (specification->package "fd")
-            (specification->package "deluge")
-            (specification->package "nicotine+")
-            (specification->package "musescore")
-            (specification->package "font-bravura")
-            (specification->package "pulseaudio")))
-    (services
-      (append
-        (list
-          ;; Uncomment the shell you wish to use for your user:
-          ;(service home-bash-service-type)
-          ;(service home-fish-service-type)
-          ;(service home-zsh-service-type)
+;; Make GL applications use the NVIDIA driver instead of Mesa
+(define with-nvidia
+  (options->transformation '((with-graft . "mesa=nvda@595"))))
 
-          (service home-files-service-type
-           `((".guile" ,%default-dotguile)
-             (".Xdefaults" ,%default-xdefaults)))
+(define %nvidia-packages
+  (map (compose with-nvidia specification->package)
+       '("mpv"
+         "librewolf"
+         "ungoogled-chromium")))
 
-          (service home-xdg-configuration-files-service-type
-           `(("gdb/gdbinit" ,%default-gdbinit)
-             ("nano/nanorc" ,%default-nanorc))))
+(define %emacs-packages
+  (specifications->packages
+   '("emacs"
+     "emacs-vterm")))
 
-        %base-home-services))))
+(define %desktop-packages
+  (specifications->packages
+   '("deluge"
+     "feh"
+     "flameshot"
+     "gimp"
+     "google-chrome-stable"
+     "nicotine+"
+     "orage"
+     "pcmanfm"
+     "rhythmbox"
+     "setxkbmap"
+     "steam"
+     ;; Wayland
+     "grim"
+     "slurp"
+     "swaybg"
+     "wl-clipboard")))
 
-home-config
+(define %cli-packages
+  (specifications->packages
+   '("btop"
+     "git"
+     "glibc"
+     "gnupg"
+     "htop"
+     "imagemagick"
+     "nvidia-htop"
+     "opencode"
+     "opencode-desktop"
+     "patchelf"
+     "ripgrep"
+     "vim")))
+
+(define %fonts
+  (specifications->packages
+   '("font-aporetic"
+     "font-gnu-unifont"
+     "font-google-noto")))
+
+(home-environment
+ (packages (append %nvidia-packages
+                   %emacs-packages
+                   %desktop-packages
+                   %cli-packages
+                   %fonts))
+ (services
+  (append
+   (list
+    (service home-bash-service-type
+             (home-bash-configuration
+              (aliases
+               '(("btop" . "LD_LIBRARY_PATH=/run/current-system/profile/lib btop")))
+              (bashrc
+               (list (plain-file "bashrc"
+                                 "export PATH=\"$HOME/.local/bin:$PATH\"\n")))
+              (bash-profile
+               (list (plain-file "bash-profile"
+                                 "# Prepend privileged programs.
+export PATH=/run/privileged/bin:$PATH\n"))))))
+   %base-home-services)))
