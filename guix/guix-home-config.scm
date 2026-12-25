@@ -19,7 +19,11 @@
 (define %emacs-packages
   (specifications->packages
    '("emacs"
-     "emacs-vterm")))
+     "emacs-company"
+     "emacs-magit"
+     "emacs-markdown-mode"
+     "emacs-vterm"
+     "emacs-yasnippet")))
 
 (define %desktop-packages
   (specifications->packages
@@ -52,6 +56,7 @@
      "opencode"
      "opencode-desktop"
      "patchelf"
+     "python"
      "ripgrep"
      "vim")))
 
